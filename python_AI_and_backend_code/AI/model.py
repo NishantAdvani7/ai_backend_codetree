@@ -1,5 +1,3 @@
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate 
 from pathlib import Path
@@ -11,30 +9,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
-hem=HuggingFaceEmbeddings(model="BAAI/bge-base-en-v1.5")
-
-db=Chroma(
-    embedding_function=hem,
-    persist_directory="./db"
-)
-
-retriveData = db.as_retriever(
-    search_type="mmr",
-    search_kwargs={
-        "k":4,
-        "fetch_k":20,
-        "lambda_mult":0.5
-    }
-)
-
 
 def llmAnswer(userQuestion):
-    dataRetrive = retriveData.invoke(userQuestion)
-
-    docsData = "\n".join(
-        docs.page_content for docs in dataRetrive
-    )
-
 
     prompt = ChatPromptTemplate.from_messages([
         ("system",
@@ -66,11 +42,6 @@ def llmAnswer(userQuestion):
                 9. When useful, provide HTML, CSS, and JavaScript code examples.
 
                 10. JavaScript, JS, and Javascript all refer to the same language.
-
-                11. The PDF is a reference source, not the only source of knowledge. You may use your built-in knowledge for HTML, CSS, and JavaScript when the PDF does not contain the required information.
-
-                PDF CONTEXT:
-                {context}
                 """
 
         ),
@@ -91,6 +62,5 @@ def llmAnswer(userQuestion):
     answer = prompt | model
 
     return answer.invoke({
-        "context":docsData,
         "question":userQuestion
     }).content
